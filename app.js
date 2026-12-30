@@ -163,10 +163,15 @@ async function results(moodName, type, short) {
       .slice(0, 12);
     if (!picks.length) return show("Nothing matched. Add a language or pick another mood.");
     const grid = el("div", { className: "grid" });
-    picks.forEach(f => grid.append(el("button", { className: "film", onclick: e => details(f, type, e.currentTarget) },
-      el("img", { ...(f.poster_path ? { src: IMG + f.poster_path } : {}), alt: f.title || f.name || "Poster unavailable", loading: "lazy" }),
+    picks.forEach(f => {
+      const poster = f.poster_path
+        ? el("img", { src: IMG + f.poster_path, alt: `Poster for ${f.title || f.name || "untitled"}`, loading: "lazy" })
+        : el("div", { className: "poster-placeholder", textContent: "Poster unavailable", role: "img", "aria-label": "Poster unavailable" });
+      grid.append(el("button", { className: "film", onclick: e => details(f, type, e.currentTarget) },
+      poster,
       el("span", { textContent: f.title || f.name }),
-      el("span", { className: "dim", textContent: `${Number.isFinite(Number(f.vote_average)) ? Number(f.vote_average).toFixed(1) : "Not rated"} out of 10` }))));
+      el("span", { className: "dim", textContent: `${Number.isFinite(Number(f.vote_average)) ? Number(f.vote_average).toFixed(1) : "Not rated"} out of 10` })));
+    });
     app.replaceChildren(el("h1", { textContent: moodName }), back, grid);
   } catch (e) {
     if (requestId === resultsRequestId) show(e.message);
