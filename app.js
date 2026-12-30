@@ -166,7 +166,14 @@ async function results(moodName, type, short) {
     const grid = el("div", { className: "grid" });
     picks.forEach(f => {
       const poster = f.poster_path
-        ? el("img", { src: IMG + f.poster_path, alt: `Poster for ${f.title || f.name || "untitled"}`, loading: "lazy" })
+        ? el("img", {
+            src: IMG + f.poster_path,
+            alt: `Poster for ${f.title || f.name || "untitled"}`,
+            loading: "lazy",
+            onerror: event => event.currentTarget.replaceWith(
+              el("div", { className: "poster-placeholder", textContent: "Poster unavailable", role: "img", "aria-label": "Poster unavailable" })
+            )
+          })
         : el("div", { className: "poster-placeholder", textContent: "Poster unavailable", role: "img", "aria-label": "Poster unavailable" });
       grid.append(el("button", { className: "film", onclick: e => details(f, type, e.currentTarget) },
       poster,
