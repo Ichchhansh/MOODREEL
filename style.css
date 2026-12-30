@@ -22,3 +22,5 @@ input{display:block;width:100%;max-width:360px;background:var(--panel);border:1p
 .film span{display:block}
 dialog{width:min(620px,92vw);max-height:85vh;background:var(--panel);color:var(--text);border:0;border-radius:10px;padding:24px}
 dialog::backdrop{background:#0c0d12cc}
+
+.poster-placeholder{width:100%;aspect-ratio:2/3;display:grid;place-items:center;padding:12px;text-align:center;border-radius:4px;background:var(--panel);color:var(--dim);font-size:.85rem}
