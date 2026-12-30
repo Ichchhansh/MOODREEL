@@ -19,6 +19,11 @@ let detailRequestId = 0;
 try {
   const stored = JSON.parse(localStorage.getItem("moodreel"));
   if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+    // Migrate older profiles by removing any previously persisted API key.
+    if (typeof stored.key === "string") {
+      const { key, ...safePreferences } = stored;
+      localStorage.setItem("moodreel", JSON.stringify(safePreferences));
+    }
     user = {
       name: typeof stored.name === "string" ? stored.name : "",
       key: typeof stored.key === "string" ? stored.key : "",
