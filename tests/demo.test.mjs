@@ -51,3 +51,16 @@ test("detail lookup returns safe demo review and provider collections", () => {
   assert.deepEqual(Array.from(detail.reviews.results), []);
   assert.deepEqual(Object.keys(detail["watch/providers"].results), []);
 });
+
+
+test("demo discovery tolerates omitted optional filters", () => {
+  const result = demoData("/discover/movie");
+  assert.ok(result.results.length > 0);
+  assert.ok(result.results.every(item => item.type === "movie"));
+});
+
+test("unknown demo details return an empty safe payload", () => {
+  const detail = demoData("/movie/not-found");
+  assert.equal(detail.vote_count, "sample");
+  assert.deepEqual(Array.from(detail.reviews.results), []);
+});
