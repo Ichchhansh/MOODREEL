@@ -122,7 +122,7 @@ async function results(moodName, type, short) {
     const liked = ids(user.likes);
     const unique = new Map();
     pages.flatMap(p => p.results || []).forEach(f => unique.set(f.id, f));
-    const score = f => f.vote_average + 1.5 * f.genre_ids.filter(g => liked.includes(g)).length;
+    const score = f => (Number(f.vote_average) || 0) + 1.5 * (f.genre_ids || []).filter(g => liked.includes(g)).length;
     const picks = [...unique.values()].filter(f => !user.hidden.includes(type + f.id))
       .sort((a, b) => score(b) - score(a) || (b.vote_count || 0) - (a.vote_count || 0))
       .slice(0, 12);
@@ -131,7 +131,7 @@ async function results(moodName, type, short) {
     picks.forEach(f => grid.append(el("button", { className: "film", onclick: e => details(f, type, e.currentTarget) },
       el("img", { ...(f.poster_path ? { src: IMG + f.poster_path } : {}), alt: f.title || f.name || "Poster unavailable", loading: "lazy" }),
       el("span", { textContent: f.title || f.name }),
-      el("span", { className: "dim", textContent: `${f.vote_average.toFixed(1)} out of 10` }))));
+      el("span", { className: "dim", textContent: `${Number.isFinite(Number(f.vote_average)) ? Number(f.vote_average).toFixed(1) : "Not rated"} out of 10` }))));
     app.replaceChildren(el("h1", { textContent: moodName }), back, grid);
   } catch (e) { if (requestId === resultsRequestId) show(e.message); }
 }
@@ -145,10 +145,12 @@ async function details(f, type, card) {
     const d = await tmdb(`/${type}/${f.id}`, { append_to_response: "reviews,watch/providers" });
     if (requestId !== detailRequestId || !dialog.open) return;
     const where = d["watch/providers"]?.results?.[REGION]?.flatrate?.map(p => p.provider_name).join(", ");
-    const reviews = d.reviews.results.slice(0, 3).map(r => el("p", {},
+    const reviews = (d.reviews?.results || []).slice(0, 3).map(r => el("p", {},
       el("b", { textContent: r.author + ": " }), r.content.slice(0, 350) + (r.content.length > 350 ? "…" : "")));
+    const rating = Number.isFinite(Number(d.vote_average)) ? Number(d.vote_average).toFixed(1) : "Not rated";
+    const votes = Number.isFinite(Number(d.vote_count)) ? `by ${d.vote_count} people` : "";
     body.replaceChildren(el("h2", { textContent: f.title || f.name }),
-      el("p", { className: "dim", textContent: `${(f.release_date || f.first_air_date || "").slice(0, 4)}, rated ${d.vote_average.toFixed(1)} by ${d.vote_count} people`.replace("by sample people", "(sample rating, demo mode)") }),
+      el("p", { className: "dim", textContent: `${(f.release_date || f.first_air_date || "").slice(0, 4)}, rated ${rating} ${votes}`.trim() }),
       el("p", { textContent: d.overview }),
       el("p", { textContent: where ? `Streaming on ${where}` : "No subscription streaming listed." }),
       el("h3", { textContent: "Reviews" }), ...(reviews.length ? reviews : [el("p", { textContent: "No reviews yet." })]),
