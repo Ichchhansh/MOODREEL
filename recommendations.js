@@ -1,6 +1,7 @@
 (function attachRecommendations(root) {
   function score(film, likedGenreIds) {
-    const rating = Number(film.vote_average) || 0;
+    const parsedRating = Number(film.vote_average);
+    const rating = Number.isFinite(parsedRating) ? parsedRating : 0;
     const genres = Array.isArray(film.genre_ids) ? film.genre_ids : [];
     return rating + 1.5 * genres.filter(id => likedGenreIds.includes(id)).length;
   }
@@ -15,7 +16,8 @@
       .filter(film => !hidden.has(type + film.id))
       .sort((a, b) =>
         score(b, likedGenreIds) - score(a, likedGenreIds) ||
-        (Number(b.vote_count) || 0) - (Number(a.vote_count) || 0)
+        (Number.isFinite(Number(b.vote_count)) ? Number(b.vote_count) : 0) -
+        (Number.isFinite(Number(a.vote_count)) ? Number(a.vote_count) : 0)
       )
       .slice(0, Math.max(0, limit));
   }
