@@ -131,8 +131,15 @@ async function results(moodName, type, short) {
   try {
     const params = { with_genres: want.join("|"), without_genres: ids(user.avoid).join(","), "vote_count.gte": 100, sort_by: "popularity.desc" };
     if (short && type === "movie") params["with_runtime.lte"] = 120;
-    const pages = await Promise.all(user.langs.map(l => tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] })));
+    const responses = await Promise.allSettled(user.langs.map(l =>
+      tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] })
+    ));
     if (requestId !== resultsRequestId) return;
+    const pages = responses.filter(r => r.status === "fulfilled").map(r => r.value);
+    if (!pages.length) {
+      const failed = responses.find(r => r.status === "rejected");
+      throw failed?.reason || new Error("No language search could be completed.");
+    }
     const liked = ids(user.likes);
     const unique = new Map();
     pages.flatMap(p => p.results || []).forEach(f => unique.set(f.id, f));
