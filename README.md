@@ -19,10 +19,10 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Automated tests
 
-The offline recommendation dataset has regression tests that run with Node.js 20 and use only built-in modules:
+The offline recommendation dataset and deterministic ranking helper have regression tests that run with Node.js 20 and use only built-in modules:
 
 ```bash
 node --test tests/*.test.mjs
 ```
 
-GitHub Actions runs the same command on pushes to `main` and pull requests. These tests cover demo-mode filtering and detail payload shape; they do not replace browser testing of the full interface or live TMDB requests.
+GitHub Actions runs the same command on pushes to `main` and pull requests. These tests cover demo-mode filtering, recommendation scoring, duplicate removal, hidden-title filtering, result limits, and detail payload shape; they do not replace browser testing of the full interface or live TMDB requests.
