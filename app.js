@@ -16,7 +16,20 @@ const LANGS = { English:"en", Hindi:"hi", Tamil:"ta", Telugu:"te", Korean:"ko", 
 let user = null;
 let resultsRequestId = 0;
 let detailRequestId = 0;
-try { user = JSON.parse(localStorage.getItem("moodreel")); } catch {}
+try {
+  const stored = JSON.parse(localStorage.getItem("moodreel"));
+  if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+    user = {
+      name: typeof stored.name === "string" ? stored.name : "",
+      key: typeof stored.key === "string" ? stored.key : "",
+      likes: Array.isArray(stored.likes) ? stored.likes.filter(x => typeof x === "string" && GENRES[x]) : [],
+      avoid: Array.isArray(stored.avoid) ? stored.avoid.filter(x => typeof x === "string" && GENRES[x]) : [],
+      langs: Array.isArray(stored.langs) ? stored.langs.filter(x => typeof x === "string" && LANGS[x]) : ["English"],
+      hidden: Array.isArray(stored.hidden) ? stored.hidden.filter(x => typeof x === "string") : []
+    };
+    if (!user.name.trim() || !user.likes.length || !user.langs.length) user = null;
+  }
+} catch { user = null; }
 const save = () => { try { localStorage.setItem("moodreel", JSON.stringify(user)); } catch {} };
 
 function el(tag, props = {}, ...kids) {
