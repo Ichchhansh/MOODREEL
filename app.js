@@ -156,7 +156,7 @@ async function results(moodName, type, short) {
     }
     const liked = ids(user.likes);
     const picks = MoodreelRecommendations.rank(
-      pages.flatMap(page => page.results || []),
+      pages.flatMap(page => Array.isArray(page?.results) ? page.results : []),
       liked,
       user.hidden,
       type,
@@ -191,7 +191,7 @@ async function results(moodName, type, short) {
 async function details(f, type, card) {
   const requestId = ++detailRequestId;
   const body = el("div", {}, el("p", { textContent: "Loading…" }));
-  dialog.replaceChildren(el("button", { textContent: "Close", onclick: () => { detailRequestId++; dialog.close(); } }), body);
+  dialog.replaceChildren(el("button", { type: "button", textContent: "Close", "aria-label": "Close title details", onclick: () => { detailRequestId++; dialog.close(); } }), body);
   dialog.showModal();
   try {
     const d = await tmdb(`/${type}/${f.id}`, { append_to_response: "reviews,watch/providers" });
