@@ -98,8 +98,8 @@ function signup() {
   detailRequestId++;
   if (dialog.open) dialog.close();
   editBtn.hidden = true;
-  const name = el("input", { value: user?.name || "", placeholder: "Your name" });
-  const key = el("input", { value: user?.key || "", placeholder: "Leave empty for demo mode", type: "password" });
+  const name = el("input", { value: user?.name || "", placeholder: "Your name", "aria-label": "Your name" });
+  const key = el("input", { value: user?.key || "", placeholder: "Leave empty for demo mode", type: "password", "aria-label": "TMDB API key (optional)" });
   const likes = new Set(user?.likes), avoid = new Set(user?.avoid), langs = new Set(user?.langs || ["English"]);
   const note = el("p", { className: "dim" });
   const done = el("button", { className: "primary", textContent: "Save my taste" });
