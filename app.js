@@ -155,12 +155,13 @@ async function results(moodName, type, short) {
       throw failed?.reason || new Error("No language search could be completed.");
     }
     const liked = ids(user.likes);
-    const unique = new Map();
-    pages.flatMap(p => p.results || []).forEach(f => unique.set(f.id, f));
-    const score = f => (Number(f.vote_average) || 0) + 1.5 * (f.genre_ids || []).filter(g => liked.includes(g)).length;
-    const picks = [...unique.values()].filter(f => !user.hidden.includes(type + f.id))
-      .sort((a, b) => score(b) - score(a) || (b.vote_count || 0) - (a.vote_count || 0))
-      .slice(0, 12);
+    const picks = MoodreelRecommendations.rank(
+      pages.flatMap(page => page.results || []),
+      liked,
+      user.hidden,
+      type,
+      12
+    );
     if (!picks.length) return show("Nothing matched. Add a language or pick another mood.");
     const grid = el("div", { className: "grid" });
     picks.forEach(f => {
