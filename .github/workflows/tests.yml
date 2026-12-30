@@ -16,5 +16,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check application JavaScript syntax
+        run: node --check app.js
       - name: Run offline demo tests
         run: node --test tests/*.test.mjs
