@@ -17,6 +17,7 @@ The app is a static HTML/CSS/JavaScript project with no build step. Run it from 
 - [ ] Avoided genres do not appear in the results.
 - [ ] Selecting **Don’t suggest this again** removes the title from the current grid and subsequent recommendations.
 - [ ] Switch moods quickly while a live request is pending; an older response must not replace the newer view.
+- [ ] Configure multiple languages and simulate one language request failing; results from the successful languages should still render.
 
 ## Details dialog
 - [ ] Open a result and verify the dialog displays title, year/rating, overview, streaming availability, and reviews where available.
