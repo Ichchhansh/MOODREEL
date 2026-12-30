@@ -37,10 +37,25 @@ function chips(names, chosen, single) {
   return box;
 }
 async function tmdb(path, params = {}) {
-  if (!user.key) return demoData(path, params);
-  const res = await fetch(`${API}${path}?${new URLSearchParams({ api_key: user.key, ...params })}`);
-  if (!res.ok) throw new Error(res.status === 401 ? "That API key was rejected. Choose Edit my taste to fix it." : "TMDB did not respond. Try again.");
-  return res.json();
+  if (!user?.key) return demoData(path, params);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const query = new URLSearchParams({ ...params, api_key: user.key });
+    const res = await fetch(`${API}${path}?${query}`, { signal: controller.signal });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401) throw new Error("That API key was rejected. Choose Edit my taste to fix it.");
+      if (res.status === 429) throw new Error("TMDB is receiving too many requests. Wait a moment and try again.");
+      throw new Error(data.status_message || `TMDB request failed (${res.status}). Try again.`);
+    }
+    return data;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("TMDB took too long to respond. Check your connection and try again.");
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function signup() {
@@ -87,13 +102,16 @@ async function results(moodName, type, short) {
     if (short && type === "movie") params["with_runtime.lte"] = 120;
     const pages = await Promise.all(user.langs.map(l => tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] })));
     const liked = ids(user.likes);
-    const score = f => f.vote_average + 1.5 * f.genre_ids.filter(g => liked.includes(g)).length + Math.random() * 1.5;
-    const picks = pages.flatMap(p => p.results).filter(f => !user.hidden.includes(type + f.id))
-      .map(f => [score(f), f]).sort((a, b) => b[0] - a[0]).slice(0, 12).map(x => x[1]);
+    const unique = new Map();
+    pages.flatMap(p => p.results || []).forEach(f => unique.set(f.id, f));
+    const score = f => f.vote_average + 1.5 * f.genre_ids.filter(g => liked.includes(g)).length;
+    const picks = [...unique.values()].filter(f => !user.hidden.includes(type + f.id))
+      .sort((a, b) => score(b) - score(a) || (b.vote_count || 0) - (a.vote_count || 0))
+      .slice(0, 12);
     if (!picks.length) return show("Nothing matched. Add a language or pick another mood.");
     const grid = el("div", { className: "grid" });
     picks.forEach(f => grid.append(el("button", { className: "film", onclick: e => details(f, type, e.currentTarget) },
-      el("img", { src: f.poster_path ? IMG + f.poster_path : "", alt: "", loading: "lazy" }),
+      el("img", { ...(f.poster_path ? { src: IMG + f.poster_path } : {}), alt: f.title || f.name || "Poster unavailable", loading: "lazy" }),
       el("span", { textContent: f.title || f.name }),
       el("span", { className: "dim", textContent: `${f.vote_average.toFixed(1)} out of 10` }))));
     app.replaceChildren(el("h1", { textContent: moodName }), back, grid);
@@ -106,7 +124,7 @@ async function details(f, type, card) {
   dialog.showModal();
   try {
     const d = await tmdb(`/${type}/${f.id}`, { append_to_response: "reviews,watch/providers" });
-    const where = d["watch/providers"].results[REGION]?.flatrate?.map(p => p.provider_name).join(", ");
+    const where = d["watch/providers"]?.results?.[REGION]?.flatrate?.map(p => p.provider_name).join(", ");
     const reviews = d.reviews.results.slice(0, 3).map(r => el("p", {},
       el("b", { textContent: r.author + ": " }), r.content.slice(0, 350) + (r.content.length > 350 ? "…" : "")));
     body.replaceChildren(el("h2", { textContent: f.title || f.name }),
