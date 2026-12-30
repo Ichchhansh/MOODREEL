@@ -33,6 +33,7 @@ The app is a static HTML/CSS/JavaScript project with no build step. Run it from 
 
 ## Accessibility and responsive layout
 - [ ] Navigate buttons and inputs using Tab and Shift+Tab.
+- [ ] Use a screen reader to confirm the name and API-key inputs have meaningful accessible names.
 - [ ] Confirm focus indicators remain visible.
 - [ ] Use the app at a narrow mobile viewport; preference chips and result cards should wrap without horizontal scrolling.
 - [ ] Poster images have meaningful alternative text.
