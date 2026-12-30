@@ -1,9 +1,10 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const vm = require("node:vm");
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
-const source = fs.readFileSync(new URL("../demo.js", import.meta.url), "utf8");
+const source = readFileSync(new URL("../demo.js", import.meta.url), "utf8");
 const context = vm.createContext({});
 vm.runInContext(source + "\nglobalThis.demoData = demoData;", context);
 const demoData = context.demoData;
