@@ -16,6 +16,7 @@ const LANGS = { English:"en", Hindi:"hi", Tamil:"ta", Telugu:"te", Korean:"ko", 
 let user = null;
 let resultsRequestId = 0;
 let detailRequestId = 0;
+let activeSearchController = null;
 try {
   const stored = JSON.parse(localStorage.getItem("moodreel"));
   if (stored && typeof stored === "object" && !Array.isArray(stored)) {
@@ -62,9 +63,14 @@ function chips(names, chosen, single) {
   });
   return box;
 }
-async function tmdb(path, params = {}) {
+async function tmdb(path, params = {}, externalSignal = null) {
   if (!user?.key) return demoData(path, params);
   const controller = new AbortController();
+  const abortRequest = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener("abort", abortRequest, { once: true });
+  }
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const query = new URLSearchParams({ ...params, api_key: user.key });
@@ -81,11 +87,14 @@ async function tmdb(path, params = {}) {
     throw error;
   } finally {
     clearTimeout(timeout);
+    externalSignal?.removeEventListener("abort", abortRequest);
   }
 }
 
 function signup() {
   resultsRequestId++;
+  activeSearchController?.abort();
+  activeSearchController = null;
   detailRequestId++;
   if (dialog.open) dialog.close();
   editBtn.hidden = true;
@@ -110,6 +119,8 @@ function signup() {
 
 function mood() {
   resultsRequestId++;
+  activeSearchController?.abort();
+  activeSearchController = null;
   editBtn.hidden = false;
   const kind = new Set(["Movies"]), time = new Set(["Any length"]);
   const list = el("div", { className: "moods" });
@@ -121,6 +132,9 @@ function mood() {
 
 async function results(moodName, type, short) {
   const requestId = ++resultsRequestId;
+  activeSearchController?.abort();
+  const searchController = new AbortController();
+  activeSearchController = searchController;
   const i = type === "tv" ? 1 : 0;
   const ids = names => names.map(n => GENRES[n]?.[i]).filter(Boolean);
   const back = el("button", { className: "link", textContent: "Change mood", onclick: mood });
@@ -132,7 +146,7 @@ async function results(moodName, type, short) {
     const params = { with_genres: want.join("|"), without_genres: ids(user.avoid).join(","), "vote_count.gte": 100, sort_by: "popularity.desc" };
     if (short && type === "movie") params["with_runtime.lte"] = 120;
     const responses = await Promise.allSettled(user.langs.map(l =>
-      tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] })
+      tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] }, searchController.signal)
     ));
     if (requestId !== resultsRequestId) return;
     const pages = responses.filter(r => r.status === "fulfilled").map(r => r.value);
@@ -154,7 +168,11 @@ async function results(moodName, type, short) {
       el("span", { textContent: f.title || f.name }),
       el("span", { className: "dim", textContent: `${Number.isFinite(Number(f.vote_average)) ? Number(f.vote_average).toFixed(1) : "Not rated"} out of 10` }))));
     app.replaceChildren(el("h1", { textContent: moodName }), back, grid);
-  } catch (e) { if (requestId === resultsRequestId) show(e.message); }
+  } catch (e) {
+    if (requestId === resultsRequestId) show(e.message);
+  } finally {
+    if (activeSearchController === searchController) activeSearchController = null;
+  }
 }
 
 async function details(f, type, card) {
