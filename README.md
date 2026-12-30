@@ -2,6 +2,10 @@
 
 Movie and show picks based on your taste and tonight's mood. Plain HTML, CSS and JavaScript, no build step.
 
+## Recommendation behavior
+
+Recommendations combine TMDB rating with a small boost for genres the viewer likes, then use vote count as a tie-breaker. Results are deduplicated, previously hidden titles are filtered, and the ordering is deterministic. The short-runtime option applies to movie runtime or individual TV episode runtime.
+
 ## Demo mode
 Double-click index.html and leave the API key empty. It uses a small built-in list with placeholder ratings, and no posters or reviews.
 
