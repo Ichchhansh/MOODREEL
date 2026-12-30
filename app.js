@@ -125,9 +125,9 @@ function mood() {
   const kind = new Set(["Movies"]), time = new Set(["Any length"]);
   const list = el("div", { className: "moods" });
   Object.keys(MOODS).forEach(m => list.append(el("button", { textContent: m,
-    onclick: () => results(m, kind.has("Shows") ? "tv" : "movie", time.has("Under 2 hours")) })));
+    onclick: () => results(m, kind.has("Shows") ? "tv" : "movie", time.has("Under 2 hours (per episode for shows)")) })));
   app.replaceChildren(el("h1", { textContent: `What’s the mood tonight, ${user.name}?` }),
-    chips(["Movies", "Shows"], kind, true), chips(["Any length", "Under 2 hours"], time, true), list);
+    chips(["Movies", "Shows"], kind, true), chips(["Any length", "Under 2 hours (per episode for shows)"], time, true), list);
 }
 
 async function results(moodName, type, short) {
@@ -144,7 +144,7 @@ async function results(moodName, type, short) {
   show("Finding picks…");
   try {
     const params = { with_genres: want.join("|"), without_genres: ids(user.avoid).join(","), "vote_count.gte": 100, sort_by: "popularity.desc" };
-    if (short && type === "movie") params["with_runtime.lte"] = 120;
+    if (short) params["with_runtime.lte"] = 120;
     const responses = await Promise.allSettled(user.langs.map(l =>
       tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] }, searchController.signal)
     ));
