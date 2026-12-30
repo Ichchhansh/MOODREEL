@@ -49,3 +49,14 @@ test("malformed ratings and vote counts do not dominate ranking", () => {
   assert.equal(score(malformed, []), 0);
   assert.deepEqual(Array.from(rank([malformed, valid], []), item => item.id), [2, 1]);
 });
+
+
+test("equal scores and vote counts preserve incoming order", () => {
+  const first = { id: "first", vote_average: 7, vote_count: 20, genre_ids: [] };
+  const second = { id: "second", vote_average: 7, vote_count: 20, genre_ids: [] };
+  assert.deepEqual(Array.from(rank([first, second], []), item => item.id), ["first", "second"]);
+});
+
+test("zero result limit returns an empty list", () => {
+  assert.equal(rank([{ id: 1, vote_average: 8, genre_ids: [] }], [], [], "movie", 0).length, 0);
+});
