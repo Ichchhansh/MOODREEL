@@ -14,6 +14,7 @@ The app is a static HTML/CSS/JavaScript project with no build step. Run it from 
 - [ ] Each mood opens a results view.
 - [ ] Switching between Movies and Shows changes the result type.
 - [ ] Choosing a language returns only titles in that language in demo mode.
+- [ ] Select Shows and the short-runtime option; only episodes at or below two hours should be returned in demo and live modes.
 - [ ] Avoided genres do not appear in the results.
 - [ ] Selecting **Don’t suggest this again** removes the title from the current grid and subsequent recommendations.
 - [ ] Switch moods quickly while a live request is pending; an older response must not replace the newer view.
