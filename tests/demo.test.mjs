@@ -64,3 +64,15 @@ test("unknown demo details return an empty safe payload", () => {
   assert.equal(detail.vote_count, "sample");
   assert.deepEqual(Array.from(detail.reviews.results), []);
 });
+
+
+test("TV short-runtime filter uses episode runtime", () => {
+  const result = demoData("/discover/tv", {
+    with_genres: "35",
+    without_genres: "",
+    with_original_language: "en",
+    "with_runtime.lte": 30
+  });
+  assert.ok(result.results.length > 0);
+  assert.ok(result.results.every(item => item.runtime <= 30));
+});
