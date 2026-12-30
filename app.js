@@ -14,6 +14,8 @@ const MOODS = { "I want to laugh":["Comedy"], "Keep me on edge":["Thriller","Cri
 const LANGS = { English:"en", Hindi:"hi", Tamil:"ta", Telugu:"te", Korean:"ko", Japanese:"ja", Spanish:"es" };
 
 let user = null;
+let resultsRequestId = 0;
+let detailRequestId = 0;
 try { user = JSON.parse(localStorage.getItem("moodreel")); } catch {}
 const save = () => { try { localStorage.setItem("moodreel", JSON.stringify(user)); } catch {} };
 
@@ -80,6 +82,7 @@ function signup() {
 }
 
 function mood() {
+  resultsRequestId++;
   editBtn.hidden = false;
   const kind = new Set(["Movies"]), time = new Set(["Any length"]);
   const list = el("div", { className: "moods" });
@@ -90,6 +93,7 @@ function mood() {
 }
 
 async function results(moodName, type, short) {
+  const requestId = ++resultsRequestId;
   const i = type === "tv" ? 1 : 0;
   const ids = names => names.map(n => GENRES[n]?.[i]).filter(Boolean);
   const back = el("button", { className: "link", textContent: "Change mood", onclick: mood });
@@ -101,6 +105,7 @@ async function results(moodName, type, short) {
     const params = { with_genres: want.join("|"), without_genres: ids(user.avoid).join(","), "vote_count.gte": 100, sort_by: "popularity.desc" };
     if (short && type === "movie") params["with_runtime.lte"] = 120;
     const pages = await Promise.all(user.langs.map(l => tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] })));
+    if (requestId !== resultsRequestId) return;
     const liked = ids(user.likes);
     const unique = new Map();
     pages.flatMap(p => p.results || []).forEach(f => unique.set(f.id, f));
@@ -115,15 +120,17 @@ async function results(moodName, type, short) {
       el("span", { textContent: f.title || f.name }),
       el("span", { className: "dim", textContent: `${f.vote_average.toFixed(1)} out of 10` }))));
     app.replaceChildren(el("h1", { textContent: moodName }), back, grid);
-  } catch (e) { show(e.message); }
+  } catch (e) { if (requestId === resultsRequestId) show(e.message); }
 }
 
 async function details(f, type, card) {
+  const requestId = ++detailRequestId;
   const body = el("div", {}, el("p", { textContent: "Loading…" }));
-  dialog.replaceChildren(el("button", { textContent: "Close", onclick: () => dialog.close() }), body);
+  dialog.replaceChildren(el("button", { textContent: "Close", onclick: () => { detailRequestId++; dialog.close(); } }), body);
   dialog.showModal();
   try {
     const d = await tmdb(`/${type}/${f.id}`, { append_to_response: "reviews,watch/providers" });
+    if (requestId !== detailRequestId || !dialog.open) return;
     const where = d["watch/providers"]?.results?.[REGION]?.flatrate?.map(p => p.provider_name).join(", ");
     const reviews = d.reviews.results.slice(0, 3).map(r => el("p", {},
       el("b", { textContent: r.author + ": " }), r.content.slice(0, 350) + (r.content.length > 350 ? "…" : "")));
@@ -133,7 +140,7 @@ async function details(f, type, card) {
       el("p", { textContent: where ? `Streaming on ${where}` : "No subscription streaming listed." }),
       el("h3", { textContent: "Reviews" }), ...(reviews.length ? reviews : [el("p", { textContent: "No reviews yet." })]),
       el("button", { textContent: "Don’t suggest this again", onclick: () => { user.hidden.push(type + f.id); save(); card.remove(); dialog.close(); } }));
-  } catch (e) { body.textContent = e.message; }
+  } catch (e) { if (requestId === detailRequestId && dialog.open) body.textContent = e.message; }
 }
 
 editBtn.onclick = signup;
