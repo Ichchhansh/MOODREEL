@@ -30,7 +30,13 @@ try {
     if (!user.name.trim() || !user.likes.length || !user.langs.length) user = null;
   }
 } catch { user = null; }
-const save = () => { try { localStorage.setItem("moodreel", JSON.stringify(user)); } catch {} };
+// Keep the TMDB API key in memory only; browser storage contains preferences, not credentials.
+const save = () => {
+  try {
+    const { key, ...preferences } = user;
+    localStorage.setItem("moodreel", JSON.stringify(preferences));
+  } catch {}
+};
 
 function el(tag, props = {}, ...kids) {
   const node = Object.assign(document.createElement(tag), props);
@@ -91,7 +97,7 @@ function signup() {
     el("h3", { textContent: "Never show me" }), chips(Object.keys(GENRES), avoid),
     el("h3", { textContent: "Languages" }), chips(Object.keys(LANGS), langs),
     el("h3", { textContent: "TMDB API key (optional)" }), key,
-    el("p", { className: "dim", textContent: "Free from themoviedb.org under Settings, API. It stays in this browser." }), done, note);
+    el("p", { className: "dim", textContent: "Free from themoviedb.org under Settings, API. The key is kept in memory for this session and is not saved." }), done, note);
 }
 
 function mood() {
