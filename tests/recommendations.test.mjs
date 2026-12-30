@@ -12,13 +12,13 @@ test("liked genres add a consistent recommendation boost", () => {
   const liked = { id: 1, vote_average: 7, genre_ids: [35, 18] };
   const other = { id: 2, vote_average: 8, genre_ids: [18] };
   assert.equal(score(liked, [35]), 8.5);
-  assert.deepEqual(rank([other, liked], [35]).map(item => item.id), [1, 2]);
+  assert.deepEqual(Array.from(rank([other, liked], [35]), item => item.id), [1, 2]);
 });
 
 test("vote count breaks ties after the recommendation score", () => {
   const lowVotes = { id: 1, vote_average: 8, vote_count: 10, genre_ids: [] };
   const highVotes = { id: 2, vote_average: 8, vote_count: 100, genre_ids: [] };
-  assert.deepEqual(rank([lowVotes, highVotes], []).map(item => item.id), [2, 1]);
+  assert.deepEqual(Array.from(rank([lowVotes, highVotes], []), item => item.id), [2, 1]);
 });
 
 test("duplicate IDs collapse to the latest result record", () => {
