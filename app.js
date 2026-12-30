@@ -189,8 +189,12 @@ async function details(f, type, card) {
     const d = await tmdb(`/${type}/${f.id}`, { append_to_response: "reviews,watch/providers" });
     if (requestId !== detailRequestId || !dialog.open) return;
     const where = d["watch/providers"]?.results?.[REGION]?.flatrate?.map(p => p.provider_name).join(", ");
-    const reviews = (d.reviews?.results || []).slice(0, 3).map(r => el("p", {},
-      el("b", { textContent: r.author + ": " }), r.content.slice(0, 350) + (r.content.length > 350 ? "…" : "")));
+    const reviews = (d.reviews?.results || []).slice(0, 3).map(r => {
+      const author = typeof r.author === "string" && r.author.trim() ? r.author : "Viewer";
+      const content = typeof r.content === "string" ? r.content : "No review text provided.";
+      return el("p", {}, el("b", { textContent: author + ": " }),
+        content.slice(0, 350) + (content.length > 350 ? "…" : ""));
+    });
     const rating = Number.isFinite(Number(d.vote_average)) ? Number(d.vote_average).toFixed(1) : "Not rated";
     const votes = Number.isFinite(Number(d.vote_count)) ? `by ${d.vote_count} people` : "";
     body.replaceChildren(el("h2", { textContent: f.title || f.name }),
