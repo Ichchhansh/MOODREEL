@@ -39,3 +39,4 @@ The app is a static HTML/CSS/JavaScript project with no build step. Run it from 
 - [ ] Use the app at a narrow mobile viewport; preference chips and result cards should wrap without horizontal scrolling.
 - [ ] Poster images have meaningful alternative text.
 - [ ] A result without a poster displays a readable placeholder instead of an empty image area.
+- [ ] A poster URL that fails to load is replaced by the same accessible placeholder.
