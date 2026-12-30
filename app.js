@@ -1,0 +1,122 @@
+const API = "https://api.themoviedb.org/3";
+const IMG = "https://image.tmdb.org/t/p/w342";
+const REGION = "IN"; // country used for "where to watch"
+const app = document.getElementById("app");
+const dialog = document.getElementById("detail");
+const editBtn = document.getElementById("edit");
+
+// genre ids: [movie, tv]
+const GENRES = { Action:[28,10759], Comedy:[35,35], Drama:[18,18], Crime:[80,80], Mystery:[9648,9648],
+  "Sci-fi":[878,10765], Animation:[16,16], Family:[10751,10751], Romance:[10749,null], Thriller:[53,null], Horror:[27,null] };
+const MOODS = { "I want to laugh":["Comedy"], "Keep me on edge":["Thriller","Crime","Mystery"],
+  "Make me feel something":["Drama","Romance"], "Bend my mind":["Sci-fi","Mystery"],
+  "Big and loud":["Action"], "Something cosy":["Family","Animation"], "Scare me":["Horror"] };
+const LANGS = { English:"en", Hindi:"hi", Tamil:"ta", Telugu:"te", Korean:"ko", Japanese:"ja", Spanish:"es" };
+
+let user = null;
+try { user = JSON.parse(localStorage.getItem("moodreel")); } catch {}
+const save = () => { try { localStorage.setItem("moodreel", JSON.stringify(user)); } catch {} };
+
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.filter(Boolean));
+  return node;
+}
+function chips(names, chosen, single) {
+  const box = el("div", { className: "chips" });
+  names.forEach(name => {
+    const b = el("button", { type: "button", textContent: name });
+    b.setAttribute("aria-pressed", chosen.has(name));
+    b.onclick = () => {
+      if (single) chosen.clear();
+      chosen.has(name) ? chosen.delete(name) : chosen.add(name);
+      [...box.children].forEach(c => c.setAttribute("aria-pressed", chosen.has(c.textContent)));
+    };
+    box.append(b);
+  });
+  return box;
+}
+async function tmdb(path, params = {}) {
+  if (!user.key) return demoData(path, params);
+  const res = await fetch(`${API}${path}?${new URLSearchParams({ api_key: user.key, ...params })}`);
+  if (!res.ok) throw new Error(res.status === 401 ? "That API key was rejected. Choose Edit my taste to fix it." : "TMDB did not respond. Try again.");
+  return res.json();
+}
+
+function signup() {
+  editBtn.hidden = true;
+  const name = el("input", { value: user?.name || "", placeholder: "Your name" });
+  const key = el("input", { value: user?.key || "", placeholder: "Leave empty for demo mode", type: "password" });
+  const likes = new Set(user?.likes), avoid = new Set(user?.avoid), langs = new Set(user?.langs || ["English"]);
+  const note = el("p", { className: "dim" });
+  const done = el("button", { className: "primary", textContent: "Save my taste" });
+  done.onclick = () => {
+    if (!name.value.trim() || !likes.size || !langs.size)
+      return note.textContent = "Add your name, at least one genre and one language.";
+    user = { name: name.value.trim(), key: key.value.trim(), likes: [...likes], avoid: [...avoid], langs: [...langs], hidden: user?.hidden || [] };
+    save(); mood();
+  };
+  app.replaceChildren(el("h1", { textContent: "Tell us what you like" }), name,
+    el("h3", { textContent: "Genres you enjoy" }), chips(Object.keys(GENRES), likes),
+    el("h3", { textContent: "Never show me" }), chips(Object.keys(GENRES), avoid),
+    el("h3", { textContent: "Languages" }), chips(Object.keys(LANGS), langs),
+    el("h3", { textContent: "TMDB API key (optional)" }), key,
+    el("p", { className: "dim", textContent: "Free from themoviedb.org under Settings, API. It stays in this browser." }), done, note);
+}
+
+function mood() {
+  editBtn.hidden = false;
+  const kind = new Set(["Movies"]), time = new Set(["Any length"]);
+  const list = el("div", { className: "moods" });
+  Object.keys(MOODS).forEach(m => list.append(el("button", { textContent: m,
+    onclick: () => results(m, kind.has("Shows") ? "tv" : "movie", time.has("Under 2 hours")) })));
+  app.replaceChildren(el("h1", { textContent: `What’s the mood tonight, ${user.name}?` }),
+    chips(["Movies", "Shows"], kind, true), chips(["Any length", "Under 2 hours"], time, true), list);
+}
+
+async function results(moodName, type, short) {
+  const i = type === "tv" ? 1 : 0;
+  const ids = names => names.map(n => GENRES[n]?.[i]).filter(Boolean);
+  const back = el("button", { className: "link", textContent: "Change mood", onclick: mood });
+  const want = ids(MOODS[moodName].filter(n => !user.avoid.includes(n)));
+  const show = text => app.replaceChildren(el("h1", { textContent: moodName }), back, el("p", { textContent: text }));
+  if (!want.length) return show(type === "tv" && !ids(MOODS[moodName]).length ? "TMDB has no show genre for this mood. Try Movies." : "This mood only matches genres you chose to avoid.");
+  show("Finding picks…");
+  try {
+    const params = { with_genres: want.join("|"), without_genres: ids(user.avoid).join(","), "vote_count.gte": 100, sort_by: "popularity.desc" };
+    if (short && type === "movie") params["with_runtime.lte"] = 120;
+    const pages = await Promise.all(user.langs.map(l => tmdb(`/discover/${type}`, { ...params, with_original_language: LANGS[l] })));
+    const liked = ids(user.likes);
+    const score = f => f.vote_average + 1.5 * f.genre_ids.filter(g => liked.includes(g)).length + Math.random() * 1.5;
+    const picks = pages.flatMap(p => p.results).filter(f => !user.hidden.includes(type + f.id))
+      .map(f => [score(f), f]).sort((a, b) => b[0] - a[0]).slice(0, 12).map(x => x[1]);
+    if (!picks.length) return show("Nothing matched. Add a language or pick another mood.");
+    const grid = el("div", { className: "grid" });
+    picks.forEach(f => grid.append(el("button", { className: "film", onclick: e => details(f, type, e.currentTarget) },
+      el("img", { src: f.poster_path ? IMG + f.poster_path : "", alt: "", loading: "lazy" }),
+      el("span", { textContent: f.title || f.name }),
+      el("span", { className: "dim", textContent: `${f.vote_average.toFixed(1)} out of 10` }))));
+    app.replaceChildren(el("h1", { textContent: moodName }), back, grid);
+  } catch (e) { show(e.message); }
+}
+
+async function details(f, type, card) {
+  const body = el("div", {}, el("p", { textContent: "Loading…" }));
+  dialog.replaceChildren(el("button", { textContent: "Close", onclick: () => dialog.close() }), body);
+  dialog.showModal();
+  try {
+    const d = await tmdb(`/${type}/${f.id}`, { append_to_response: "reviews,watch/providers" });
+    const where = d["watch/providers"].results[REGION]?.flatrate?.map(p => p.provider_name).join(", ");
+    const reviews = d.reviews.results.slice(0, 3).map(r => el("p", {},
+      el("b", { textContent: r.author + ": " }), r.content.slice(0, 350) + (r.content.length > 350 ? "…" : "")));
+    body.replaceChildren(el("h2", { textContent: f.title || f.name }),
+      el("p", { className: "dim", textContent: `${(f.release_date || f.first_air_date || "").slice(0, 4)}, rated ${d.vote_average.toFixed(1)} by ${d.vote_count} people`.replace("by sample people", "(sample rating, demo mode)") }),
+      el("p", { textContent: d.overview }),
+      el("p", { textContent: where ? `Streaming on ${where}` : "No subscription streaming listed." }),
+      el("h3", { textContent: "Reviews" }), ...(reviews.length ? reviews : [el("p", { textContent: "No reviews yet." })]),
+      el("button", { textContent: "Don’t suggest this again", onclick: () => { user.hidden.push(type + f.id); save(); card.remove(); dialog.close(); } }));
+  } catch (e) { body.textContent = e.message; }
+}
+
+editBtn.onclick = signup;
+user ? mood() : signup();
