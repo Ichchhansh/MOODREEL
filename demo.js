@@ -25,11 +25,17 @@ tv|Avatar: The Last Airbender|en|16,10759,10751|25|8.7|A young hero must master 
     return { id: "d" + id, type, title, original_language, genre_ids: genres.split(",").map(Number), runtime: +runtime, vote_average: +rating, overview };
   });
 
-function demoData(path, params) {
-  const [, first, second] = path.split("/");
-  if (first !== "discover") return { ...DEMO.find(f => f.id === second), vote_count: "sample", reviews: { results: [] }, "watch/providers": { results: {} } };
-  const want = params.with_genres.split("|").map(Number), avoid = params.without_genres.split(",").map(Number);
-  return { results: DEMO.filter(f => f.type === second && f.original_language === params.with_original_language
-    && f.genre_ids.some(g => want.includes(g)) && !f.genre_ids.some(g => avoid.includes(g))
-    && !(params["with_runtime.lte"] && f.runtime > params["with_runtime.lte"])) };
+function demoData(path, params = {}) {
+  const [, first, second] = String(path || "").split("/");
+  if (first !== "discover") {
+    const match = DEMO.find(f => f.id === second);
+    return { ...(match || {}), vote_count: "sample", reviews: { results: [] }, "watch/providers": { results: {} } };
+  }
+  const want = String(params.with_genres || "").split("|").filter(Boolean).map(Number);
+  const avoid = String(params.without_genres || "").split(",").filter(Boolean).map(Number);
+  return { results: DEMO.filter(f => f.type === second
+    && (!params.with_original_language || f.original_language === params.with_original_language)
+    && (!want.length || f.genre_ids.some(g => want.includes(g)))
+    && !f.genre_ids.some(g => avoid.includes(g))
+    && !(params["with_runtime.lte"] && f.runtime > Number(params["with_runtime.lte"]))) };
 }
