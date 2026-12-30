@@ -13,7 +13,7 @@ test("movie discovery filters by type, language, genre and runtime", () => {
   const result = demoData("/discover/movie", {
     with_genres: "35",
     without_genres: "",
-    with_original_language: "hi",
+    with_original_language: "en",
     "with_runtime.lte": 120
   });
   assert.ok(result.results.length > 0);
