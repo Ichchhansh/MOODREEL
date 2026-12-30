@@ -13,7 +13,7 @@ Double-click index.html and leave the API key empty. It uses a small built-in li
 ## Publish
 Push to GitHub, then enable Settings > Pages > Deploy from a branch > main.
 
-Preferences and the key are stored only in the visitor's browser. Never commit your key.
+Preferences are stored in the visitor's browser. The TMDB key stays in memory for the current session and is not saved to browser storage. Never commit your key.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
