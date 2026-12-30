@@ -85,6 +85,9 @@ async function tmdb(path, params = {}) {
 }
 
 function signup() {
+  resultsRequestId++;
+  detailRequestId++;
+  if (dialog.open) dialog.close();
   editBtn.hidden = true;
   const name = el("input", { value: user?.name || "", placeholder: "Your name" });
   const key = el("input", { value: user?.key || "", placeholder: "Leave empty for demo mode", type: "password" });
