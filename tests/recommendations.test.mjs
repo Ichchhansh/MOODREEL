@@ -41,3 +41,11 @@ test("ranking respects the requested result limit", () => {
   }));
   assert.equal(rank(films, [], [], "movie", 5).length, 5);
 });
+
+
+test("malformed ratings and vote counts do not dominate ranking", () => {
+  const malformed = { id: 1, vote_average: "not-a-rating", vote_count: "many", genre_ids: [] };
+  const valid = { id: 2, vote_average: 5, vote_count: 1, genre_ids: [] };
+  assert.equal(score(malformed, []), 0);
+  assert.deepEqual(Array.from(rank([malformed, valid], []), item => item.id), [2, 1]);
+});
